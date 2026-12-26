@@ -9,12 +9,15 @@ let ioInstance = null;
 const replayingSockets = new Map(); // matchId -> Set<socket>
 
 function getAllowedOrigins() {
-  const origins = [
-    process.env.CLIENT_URL,
+  return [
+    ...(process.env.CLIENT_URL || '')
+      .split(',')
+      .map((u) => u.trim().replace(/\/+$/, ''))
+      .filter(Boolean),
+    'https://krikbuzzzz.netlify.app',
     'http://localhost:5173',
     'http://127.0.0.1:5173',
-  ].filter(Boolean);
-  return origins;
+  ];
 }
 
 function formatBallEvent(ball, match = null) {
@@ -43,7 +46,8 @@ function initSocketServer(httpServer) {
     path: '/ws',
     cors: {
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
+        const normalized = origin ? origin.replace(/\/+$/, '') : '';
+        if (!origin || allowedOrigins.includes(normalized) || process.env.NODE_ENV !== 'production') {
           return callback(null, true);
         }
         return callback(new Error('Not allowed by CORS'));

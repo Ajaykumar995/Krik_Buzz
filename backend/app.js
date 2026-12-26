@@ -6,15 +6,20 @@ const matchRoutes = require('./routes/matchRoutes');
 const app = express();
 
 const allowedOrigins = [
-  process.env.CLIENT_URL,
+  ...(process.env.CLIENT_URL || '')
+    .split(',')
+    .map((u) => u.trim().replace(/\/+$/, ''))
+    .filter(Boolean),
+  'https://krikbuzzzz.netlify.app',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
-].filter(Boolean);
+];
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
+      const normalized = origin ? origin.replace(/\/+$/, '') : '';
+      if (!origin || allowedOrigins.includes(normalized) || process.env.NODE_ENV !== 'production') {
         return callback(null, true);
       }
       return callback(new Error('Not allowed by CORS'));
